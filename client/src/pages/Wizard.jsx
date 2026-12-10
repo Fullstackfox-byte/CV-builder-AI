@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check, MessagesSquare, ShieldCheck } from 'lucide-react';
 import Logo from '../components/Logo';
@@ -12,7 +12,13 @@ export default function Wizard() {
   const nav = useNavigate();
   const [showErrors, setShowErrors] = useState(false);
 
-  useEffect(() => { if (!cv) createCV('My CV'); }, [cv, createCV]);
+  // StrictMode runs effects twice in dev; the ref survives that, so only ONE blank CV is created.
+  const created = useRef(false);
+  useEffect(() => {
+    if (cv || created.current) return;
+    created.current = true;
+    createCV('My CV');
+  }, [cv, createCV]);
   if (!cv) return null;
 
   const step = cv.meta?.step ?? 0;

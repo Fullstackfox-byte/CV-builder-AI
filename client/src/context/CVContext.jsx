@@ -18,6 +18,8 @@ export function CVProvider({ children }) {
   const [state, setState] = useState(load);
   const [saveState, setSaveState] = useState('saved');
   const first = useRef(true);
+  const stateRef = useRef(state); // always the latest state, readable synchronously (createCV needs it)
+  stateRef.current = state;
   const cv = state.cvs.find((c) => c.id === state.activeId) || null;
 
   // Auto-save to localStorage (survives accidental refresh).
@@ -61,14 +63,21 @@ export function CVProvider({ children }) {
     }));
   }, []);
 
+  // The new CV is built BEFORE setState, so its id can be returned immediately
+  // (setState updaters run later, which is why the old version returned undefined).
   const createCV = useCallback((title = 'My CV', fromId = null) => {
-    let created;
+    const src = fromId && stateRef.current.cvs.find((c) => c.id === fromId);
+    const now = Date.now();
+    const created = src
+      ? { ...structuredClone(src), id: newCV().id, title, createdAt: now, updatedAt: now, meta: { step: 0, stage: 'done' }, optimization: undefined }
+      : newCV(title);
     setState((s) => {
-      const src = fromId && s.cvs.find((c) => c.id === fromId);
-      created = src ? { ...structuredClone(src), ...{ id: newCV().id, title, createdAt: Date.now(), updatedAt: Date.now(), meta: { step: 0, stage: 'done' }, optimization: undefined } } : newCV(title);
-      return { cvs: [...s.cvs, created], activeId: created.id };
+      // StrictMode may run this updater twice - never add the same CV twice.
+      if (s.cvs.some((c) => c.id === created.id)) return { ...s, activeId: created.id };
+      return { ...s, cvs: [...s.cvs, created], activeId: created.id };
     });
-    return created?.id;
+    stateRef.current = { ...stateRef.current, cvs: [...stateRef.current.cvs, created], activeId: created.id };
+    return created.id;
   }, []);
 
   const selectCV = useCallback((id) => setState((s) => ({ ...s, activeId: id })), []);

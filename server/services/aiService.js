@@ -1,12 +1,13 @@
 /**
  * AI service abstraction.
  * Every function returns structured JSON (never raw HTML) and a `source` field: "ai" | "local".
- * - AI_PROVIDER=anthropic|openai + AI_API_KEY  -> uses the LLM
+ * - AI_PROVIDER=anthropic|openai|openrouter + AI_API_KEY -> uses the LLM
  * - otherwise (or on any LLM failure)          -> falls back to the rule-based engine in localAI.js
  * To plug in another provider, only edit llm.js.
  */
-import { askJSON, llmEnabled } from './llm.js';
+import { askJSON, llmEnabled, recordFailure } from './llm.js';
 import * as local from './localAI.js';
+import { extractKeywords } from '../utils/keywords.js';
 
 const BASE_RULES =
   'You are a careful career coach and resume writer. Use ONLY facts present in the input - never invent employers, numbers, tools, degrees or achievements. ' +
@@ -29,11 +30,15 @@ const compact = (cv) => {
 };
 const arr = (v) => Array.isArray(v) && v.length && v.every((x) => typeof x === 'string' && x.trim());
 
+// source is 'ai' ONLY when the LLM really produced the result; any failure or unusable output is logged.
 async function run(name, llm, fallback) {
   if (llmEnabled()) {
     try {
       const out = await llm();
       if (out) return { ...out, source: 'ai' };
+      const msg = `${name}: AI reply did not have the expected shape`;
+      recordFailure(msg);
+      console.warn(`[ai] ${msg}, using local engine`);
     } catch (e) {
       console.warn(`[ai] ${name} failed, using local engine:`, e.message);
     }
@@ -90,21 +95,51 @@ export const improveSection = ({ text, action, context }) =>
     },
     () => ({ text: local.localImprove(text, action, context) }));
 
+// Fewer recognised skill keywords than this -> the score would be meaningless, so none is shown.
+const MIN_KEYWORDS_FOR_SCORE = 3;
+
 export async function optimizeForJob(cv, targetRole, jobDescription) {
   // Score + keyword gap are computed deterministically so they are transparent; the LLM (if any) improves the wording.
   const base = local.localOptimize(cv, targetRole, jobDescription);
-  let source = 'local';
+  const { tech, soft = [] } = extractKeywords(jobDescription);
+  const keywordCount = tech.length + soft.length;
+  const enoughKeywords = keywordCount >= MIN_KEYWORDS_FOR_SCORE;
+  if (!enoughKeywords) {
+    base.score = null;
+    base.suggestions = [
+      `Only ${keywordCount} recognisable skill keyword${keywordCount === 1 ? '' : 's'} found in this job description, so a match score would be misleading.`,
+      'Paste the full posting (requirements and responsibilities sections), or compare your CV with the posting manually.',
+      ...base.suggestions,
+    ];
+  }
+
+  let usedAI = false;
   if (llmEnabled()) {
     try {
-      const o = await askJSON(rulesFor(cv), `Given the job description, write a tailored 3-5 line professional summary (only truthful facts) and 3-5 concrete suggestions. Return {"summary": string, "suggestions": string[]}.\n${JSON.stringify({ targetRole, jobDescription, matched: base.matched, missing: base.missing, cv: compact(cv) })}`);
-      if (typeof o.summary === 'string' && o.summary.trim()) base.summary = o.summary.trim();
-      if (arr(o.suggestions)) base.suggestions = o.suggestions.slice(0, 6);
-      source = 'ai';
+      const o = await askJSON(rulesFor(cv), `Given the job description, write a tailored 3-5 line professional summary (only truthful facts) and 3-5 concrete suggestions. Return {"summary": string, "suggestions": string[]}.\n${JSON.stringify({ targetRole, jobDescription, matched: base.matched, missingTechnical: base.missing, missingSoftSkills: base.missingSoft || [], cv: compact(cv) })}`);
+      if (typeof o.summary === 'string' && o.summary.trim()) { base.summary = o.summary.trim(); usedAI = true; }
+      if (arr(o.suggestions)) {
+        const lead = enoughKeywords ? [] : base.suggestions.slice(0, 2);
+        base.suggestions = [...lead, ...o.suggestions.slice(0, 6)];
+        usedAI = true;
+      }
+      if (!usedAI) {
+        recordFailure('optimize: AI reply had no usable summary or suggestions');
+        console.warn('[ai] optimize: AI reply had no usable summary or suggestions, keeping local result');
+      }
     } catch (e) {
       console.warn('[ai] optimize failed, using local engine:', e.message);
     }
   }
-  return { ...base, source, note: 'This match score is an estimate based on keyword overlap, not a guarantee of how any ATS or recruiter will rate your CV.' };
+  return {
+    ...base,
+    keywordCount,
+    enoughKeywords,
+    source: usedAI ? 'ai' : 'local',
+    note: enoughKeywords
+      ? 'This match score is an estimate based on keyword overlap, not a guarantee of how any ATS or recruiter will rate your CV.'
+      : 'Not enough keywords: this job description has too few recognisable skills to estimate a match score.',
+  };
 }
 
 export const generateFullCV = (cv) =>

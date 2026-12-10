@@ -18,7 +18,8 @@ export default function Dashboard() {
   const named = cvs.find((c) => c.basics.fullName);
   const first = named?.basics.fullName.split(' ')[0];
   const active = cv || cvs[0];
-  const score = active?.optimization?.result?.score;
+  const result = active?.optimization?.result;
+  const score = result?.score;
   const edit = (c, q = '') => { selectCV(c.id); nav(`/editor/${c.id}${q}`); };
 
   const create = () => {
@@ -33,7 +34,7 @@ export default function Dashboard() {
     [FilePlus2, 'Create New CV', 'Start a new version', () => setModal(true)],
     [Pencil, 'Edit CV', active ? active.title : 'Nothing to edit yet', () => active && edit(active)],
     [Download, 'Download CV', 'Export as PDF', () => active && edit(active, '?download=1')],
-    [ScanSearch, 'ATS Score', score != null ? `${score}% (estimate)` : 'Not analyzed yet', () => active && edit(active, '?tab=optimize')],
+    [ScanSearch, 'ATS Score', typeof score === 'number' ? `${score}% (estimate)` : result ? 'Not enough keywords' : 'Not analyzed yet', () => active && edit(active, '?tab=optimize')],
     [Target, 'Job Optimization', 'Tailor to a job post', () => active && edit(active, '?tab=optimize')],
   ];
 
@@ -67,7 +68,7 @@ export default function Dashboard() {
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5 text-xs text-slate-500">
                 <span className="chip">{TEMPLATES[c.settings.template]?.label}</span>
-                {c.optimization?.result && <span className="chip">ATS {c.optimization.result.score}%</span>}
+                {c.optimization?.result && <span className="chip">{typeof c.optimization.result.score === 'number' ? `ATS ${c.optimization.result.score}%` : 'ATS N/A'}</span>}
                 {c.meta?.stage !== 'done' && <span className="chip border-amber-200 bg-amber-50 text-amber-700">Draft</span>}
               </div>
               <p className="mt-3 text-xs text-slate-400">Updated {timeAgo(c.updatedAt)}</p>

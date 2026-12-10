@@ -1,14 +1,18 @@
 import { useState } from 'react';
-import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import Logo from '../components/Logo';
 
 export default function MainLayout() {
   const [open, setOpen] = useState(false);
   const nav = useNavigate();
+  const { pathname } = useLocation();
+  const isHome = pathname === '/'; // home = one screen only: no scroll, no footer
+
   const link = ({ isActive }) => `text-sm font-medium transition hover:text-brand-600 ${isActive ? 'text-brand-600' : 'text-slate-600'}`;
+
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className={isHome ? 'flex h-screen flex-col overflow-hidden' : 'flex min-h-screen flex-col'}>
       <header className="sticky top-0 z-40 border-b border-slate-200/70 bg-white/80 backdrop-blur-lg">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
           <Logo />
@@ -27,14 +31,18 @@ export default function MainLayout() {
           </div>
         )}
       </header>
-      <main className="flex-1"><Outlet /></main>
-      <footer className="border-t border-slate-200 bg-white py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-sm text-slate-500 sm:flex-row">
-          <Logo />
-          <p>Your data is used only to build your CV. <Link to="/privacy" className="font-semibold text-brand-600">Privacy notice</Link></p>
-          <p>(c) {new Date().getFullYear()} CVForge AI</p>
-        </div>
-      </footer>
+
+      <main className={isHome ? 'min-h-0 flex-1' : 'flex-1'}><Outlet /></main>
+
+      {!isHome && (
+        <footer className="border-t border-slate-200 bg-white py-8">
+          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-sm text-slate-500 sm:flex-row">
+            <Logo />
+            <p>Your data is used only to build your CV. <Link to="/privacy" className="font-semibold text-brand-600">Privacy notice</Link></p>
+            <p>(c) {new Date().getFullYear()} CVForge AI</p>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }
