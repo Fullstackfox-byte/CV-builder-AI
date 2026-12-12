@@ -32,7 +32,7 @@ export default function MainLayout() {
   const latestScore = active?.optimization?.result?.score;
 
   return (
-    <div className={home ? 'min-h-[100dvh]' : 'min-h-[100dvh] lg:flex'}>
+    <div className={home ? 'flex min-h-[100dvh] flex-col lg:h-[100dvh] lg:overflow-hidden' : 'min-h-[100dvh] lg:flex'}>
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[200] focus:rounded-lg focus:bg-navy-800 focus:px-4 focus:py-2 focus:text-ink-primary focus:ring-2 focus:ring-cyan"
@@ -41,11 +41,11 @@ export default function MainLayout() {
       </a>
 
       {home ? (
-        <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-950/75 backdrop-blur-xl">
+        <header className="sticky top-0 z-40 shrink-0 border-b border-white/10 bg-navy-950/75 backdrop-blur-xl">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5">
             <Logo />
             <nav aria-label="Main" className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-              <a href="#features" className="nav-item hidden sm:inline-flex">Features</a>
+              <Link to="/assistant" className="nav-item hidden sm:inline-flex">AI Assistant</Link>
               <Link to="/templates" className="nav-item">Templates</Link>
               <Link to="/analyzer" className="nav-item hidden md:inline-flex">ATS Analyzer</Link>
               <Link to="/dashboard" className="nav-item">Dashboard</Link>
@@ -103,7 +103,7 @@ export default function MainLayout() {
         </header>
       )}
 
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 outline-none">
+      <main id="main" tabIndex={-1} className={home ? 'min-h-0 min-w-0 flex-1 overflow-hidden outline-none' : 'min-w-0 flex-1 outline-none'}>
         <Outlet />
       </main>
     </div>
