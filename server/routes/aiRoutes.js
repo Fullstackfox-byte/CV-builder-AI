@@ -9,6 +9,7 @@ router.post('/experience-bullets', c.experienceBullets);
 router.post('/follow-up', c.followUp);
 router.post('/improve', c.improve);
 router.post('/optimize', c.optimize);
+router.post('/company-match', c.companyMatch);
 router.post('/full-cv', c.fullCV);
 
 export default router;

@@ -1,16 +1,41 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="CVForge AI - build a professional, ATS-friendly CV with an AI career assistant." />
-    <title>CVForge AI - Build a Professional CV with AI</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%234f46e5'/><text x='50' y='68' font-size='54' text-anchor='middle' fill='white' font-family='Arial' font-weight='700'>CV</text></svg>" />
+    <title>ATSResumeIQ - AI-Powered ATS Resume Builder</title>
+    <script>
+      try {
+        var t = localStorage.getItem('atsresumeiq:theme');
+        if (t === 'light' || t === 'dark') {
+          document.documentElement.classList.remove('dark', 'light');
+          document.documentElement.classList.add(t);
+          document.documentElement.dataset.theme = t;
+        }
+      } catch (e) {}
+    </script>
+    <meta name="description" content="ATSResumeIQ - build a professional, ATS-friendly CV with an AI career assistant and job keyword analyzer." />
+    <meta name="theme-color" content="#080B1A" />
+    <link rel="canonical" href="https://cv-builder-ai-web.onrender.com/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="ATSResumeIQ" />
+    <meta property="og:title" content="ATSResumeIQ - Build a Job-Ready Resume with AI" />
+    <meta property="og:description" content="Answer guided questions, analyze job keywords, and export an ATS-friendly PDF resume." />
+    <meta property="og:url" content="https://cv-builder-ai-web.onrender.com/" />
+    <meta property="og:image" content="https://cv-builder-ai-web.onrender.com/og-image.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="ATSResumeIQ - Build a Job-Ready Resume with AI" />
+    <meta name="twitter:description" content="AI-powered, ATS-friendly resume builder and job keyword analyzer." />
+    <meta name="twitter:image" content="https://cv-builder-ai-web.onrender.com/og-image.png" />
+
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='1' x2='1' y2='0'><stop stop-color='%232563FF'/><stop offset='1' stop-color='%23783BFF'/></linearGradient></defs><rect width='100' height='100' rx='24' fill='%23080B1A'/><path fill='url(%23g)' d='M43 16h14l26 68H67l-17-44-17 44H17z'/></svg>" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet" />
   </head>
   <body>
+    <noscript>ATSResumeIQ needs JavaScript to run. Please enable it in your browser.</noscript>
     <div id="root"></div>
     <div id="print-root"></div>
     <script type="module" src="/src/main.jsx"></script>

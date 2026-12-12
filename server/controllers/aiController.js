@@ -26,6 +26,12 @@ export const optimize = wrap(async (b) => {
   if (b.jobDescription.length > 12000) throw httpError(400, 'Job description is too long (max 12,000 characters)');
   return ai.optimizeForJob(b.cv, b.targetRole, b.jobDescription);
 });
+export const companyMatch = wrap(async (b) => {
+  needCV(b);
+  if (!b.companyName || b.companyName.trim().length < 2) throw httpError(400, 'Please enter a company name');
+  if (!b.targetRole || b.targetRole.trim().length < 2) throw httpError(400, 'Please enter the role you are applying for');
+  return ai.matchCompanyForJob(b.cv, b.companyName.trim(), b.targetRole.trim(), b.jobId || undefined);
+});
 export const improve = wrap(async (b) => {
   if (!b.text || !b.text.trim()) throw httpError(400, 'text is required');
   if (b.text.length > 4000) throw httpError(400, 'text is too long');

@@ -8,7 +8,7 @@ export const TECH_TERMS = [
   'flutter', 'android', 'ios', 'electron', 'docker', 'kubernetes', 'terraform', 'nginx', 'aws', 'azure', 'gcp', 'vercel', 'netlify', 'heroku', 'serverless',
   'git', 'github', 'gitlab', 'github actions', 'ci/cd', 'jenkins', 'linux', 'bash', 'agile', 'scrum', 'jira', 'figma', 'ui/ux', 'wireframing', 'postman',
   'unity', 'unreal engine', 'godot', 'arduino', 'raspberry pi', 'iot', 'machine learning', 'deep learning', 'tensorflow', 'pytorch', 'keras', 'scikit-learn',
-  'pandas', 'numpy', 'matplotlib', 'data analysis', 'data visualization', 'power bi', 'tableau', 'excel', 'llm', 'generative ai', 'prompt engineering',
+  'pandas', 'numpy', 'matplotlib', 'data analysis', 'data analytics', 'data visualization', 'power bi', 'tableau', 'looker', 'bigquery', 'snowflake', 'spark', 'apache spark', 'airflow', 'dbt', 'etl', 'data warehouse', 'statistics', 'a/b testing', 'google analytics', 'excel', 'llm', 'generative ai', 'prompt engineering',
   'langchain', 'rag', 'openai api', 'hugging face', 'selenium', 'automation', 'playwright', 'cypress', 'jest', 'vitest', 'mocha', 'unit testing', 'testing',
   'microservices', 'websockets', 'socket.io', 'webrtc', 'kafka', 'rabbitmq', 'oauth', 'jwt', 'authentication', 'api', 'responsive design', 'accessibility',
   'seo', 'pwa', 'webpack', 'vite', 'babel', 'eslint', 'storybook', 'three.js', 'opengl', 'nlp', 'computer vision', 'opencv', 'blockchain', 'solidity',
@@ -144,9 +144,13 @@ export const IMPLIED_BY = {
   'unit testing': ['jest', 'vitest', 'mocha'],
   testing: ['jest', 'vitest', 'mocha', 'cypress', 'playwright', 'selenium', 'unit testing'],
   api: ['rest api', 'graphql'],
+  gcp: ['bigquery', 'looker'],
+  'data analytics': ['data analysis', 'bigquery', 'tableau', 'power bi', 'looker'],
+  'data analysis': ['data analytics'],
 };
 export const FAMILIES = [
-  ['mysql', 'postgresql', 'sqlite', 'oracle', 'sql'],
+  ['mysql', 'postgresql', 'sqlite', 'oracle', 'sql', 'bigquery', 'snowflake'],
+  ['data analysis', 'data analytics', 'data visualization', 'statistics'],
   ['mongodb', 'firebase', 'dynamodb', 'supabase'],
   ['react', 'vue', 'angular', 'svelte'],
   ['next.js', 'nuxt'],

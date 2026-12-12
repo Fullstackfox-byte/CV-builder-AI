@@ -18,12 +18,25 @@ export default function StepProjects({ cv, updateCV, errors = {} }) {
     const p = cv.projects[i];
     if (!p.name && !p.built) return toast(`Add a ${q.item.toLowerCase()} name and your role first.`, 'info');
     setBusyId(p.id);
-    try { const r = await ai.projectBullets(p, cv); updateCV((d) => { d.projects[i].bullets = r.bullets; }); } catch (e) { toast(e.message, 'error'); } finally { setBusyId(''); }
+    try {
+      const r = await ai.projectBullets(p, cv);
+      updateCV((d) => { d.projects[i].bullets = r.bullets; });
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setBusyId('');
+    }
   };
   return (
     <div className="space-y-4">
-      {pf.confid && <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-xs text-amber-800">{pf.confid}</p>}
-      {cv.projects.length === 0 && <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-600">Optional - skip this step if you have nothing to add.</p>}
+      {pf.confid && (
+        <p className="rounded-xl border border-amber-400/30 bg-amber-500/15 px-4 py-2.5 text-xs text-amber-200">{pf.confid}</p>
+      )}
+      {cv.projects.length === 0 && (
+        <p className="rounded-xl border border-white/10 bg-navy-950/60 px-4 py-3 text-sm text-ink-secondary">
+          Optional - skip this step if you have nothing to add.
+        </p>
+      )}
       <datalist id="project-types">{q.types.map((t) => <option key={t} value={t} />)}</datalist>
       {cv.projects.map((p, i) => {
         const er = errors[p.id] || {};
@@ -41,7 +54,9 @@ export default function StepProjects({ cv, updateCV, errors = {} }) {
           </EntryCard>
         );
       })}
-      <button type="button" onClick={() => updateCV((d) => { d.projects.push(emptyProject()); })} className="btn-ghost w-full border-dashed"><Plus size={16} /> {q.add}</button>
+      <button type="button" onClick={() => updateCV((d) => { d.projects.push(emptyProject()); })} className="btn-ghost w-full border-dashed">
+        <Plus size={16} /> {q.add}
+      </button>
     </div>
   );
 }

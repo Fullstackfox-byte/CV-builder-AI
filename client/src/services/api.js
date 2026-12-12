@@ -38,6 +38,7 @@ export const ai = {
   followUp: (cv, history) => post('/ai/follow-up', { cv: strip(cv), history }),
   improve: (body) => post('/ai/improve', body),
   optimize: (cv, targetRole, jobDescription) => post('/ai/optimize', { cv: strip(cv), targetRole, jobDescription }),
+  companyMatch: (cv, companyName, targetRole, jobId) => post('/ai/company-match', { cv: strip(cv), companyName, targetRole, jobId }),
   fullCV: (cv) => post('/ai/full-cv', { cv: strip(cv) }),
 };
 

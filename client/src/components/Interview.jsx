@@ -6,16 +6,20 @@ import { useToast } from '../context/ToastContext';
 
 const MAX = 8;
 
-// Defined OUTSIDE the Interview component so its identity stays stable across re-renders.
-// (Defining it inside made React remount every bubble on each keystroke => blinking.)
 const Bubble = ({ ai: isAI, children }) => (
   <div className={`flex gap-2.5 ${isAI ? '' : 'flex-row-reverse'} animate-pop`}>
     {isAI && (
-      <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-600 text-white">
-        <Bot size={16} />
+      <span className="mt-1 grid h-8 w-8 shrink-0 place-items-center rounded-full border border-cyan/35 bg-gradient-to-br from-electric to-violet text-white shadow-[0_6px_16px_-4px_rgba(37,99,255,0.7)]">
+        <Bot size={15} />
       </span>
     )}
-    <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${isAI ? 'rounded-tl-sm bg-slate-100' : 'rounded-tr-sm bg-brand-600 text-white'}`}>
+    <div
+      className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${
+        isAI
+          ? 'rounded-tl-sm border border-white/10 bg-navy-800/85 text-ink-primary'
+          : 'rounded-tr-sm bg-gradient-to-r from-electric to-violet text-white shadow-[0_8px_20px_-6px_rgba(37,99,255,0.6)]'
+      }`}
+    >
       {children}
     </div>
   </div>
@@ -90,36 +94,45 @@ export default function Interview({ onDone }) {
 
   return (
     <div className="flex flex-col">
-      <div className="mb-4 flex items-center justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h3 className="text-lg font-extrabold">Quick AI interview</h3>
-          <p className="text-sm text-slate-500">A few smart questions so your CV highlights real impact. Skip anything that does not apply.</p>
+          <h2 className="font-display text-xl font-extrabold text-ink-primary">Quick AI interview</h2>
+          <p className="text-sm text-ink-secondary">
+            A few smart questions so your CV highlights real impact. Skip anything that does not apply.
+          </p>
         </div>
-        <div className="hidden w-40 shrink-0 sm:block">
-          <div className="h-2 overflow-hidden rounded-full bg-slate-200">
-            <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${Math.min(100, (history.length / MAX) * 100)}%` }} />
+        <div className="w-full shrink-0 sm:w-44">
+          <div className="h-2 overflow-hidden rounded-full bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-electric via-cyan to-violet transition-all duration-300"
+              style={{ width: `${Math.min(100, (history.length / MAX) * 100)}%` }}
+            />
           </div>
-          <p className="mt-1 text-right text-xs text-slate-400">{answered} answered</p>
+          <p className="mt-1 text-right text-xs text-ink-muted">{answered} answered</p>
         </div>
       </div>
 
-      <div className="max-h-[48vh] min-h-[220px] space-y-3 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4">
-        <Bubble ai>Hi{cv.basics.fullName ? ` ${cv.basics.fullName.split(' ')[0]}` : ''}! I have read your details. Let me ask a few questions to fill the gaps.</Bubble>
+      <div className="max-h-[48vh] min-h-[220px] space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-navy-950/75 p-4">
+        <Bubble ai>
+          Hi{cv.basics.fullName ? ` ${cv.basics.fullName.split(' ')[0]}` : ''}! I have read your details. Let me ask a few questions to fill the gaps.
+        </Bubble>
         {history.map((h) => (
           <div key={h.key} className="space-y-3">
             <Bubble ai>{h.q}</Bubble>
-            <Bubble>{h.a || <em className="opacity-80">Skipped</em>}</Bubble>
+            <Bubble>{h.a || <em className="opacity-75">Skipped</em>}</Bubble>
           </div>
         ))}
         {loading && (
           <Bubble ai>
-            <span className="inline-flex items-center gap-2 text-slate-500"><Loader2 size={14} className="animate-spin" /> Thinking...</span>
+            <span className="inline-flex items-center gap-2 text-ink-secondary">
+              <Loader2 size={14} className="animate-spin text-cyan" /> Thinking...
+            </span>
           </Bubble>
         )}
         {question && !loading && (
           <Bubble ai>
             {question.q}
-            {question.hint && <div className="mt-1 text-xs text-slate-500">{question.hint}</div>}
+            {question.hint && <div className="mt-1 text-xs text-ink-secondary">{question.hint}</div>}
           </Bubble>
         )}
         {done && !loading && <Bubble ai>That is everything I need. Ready to build your CV?</Bubble>}
@@ -137,12 +150,16 @@ export default function Interview({ onDone }) {
             placeholder="Type your answer... (Enter to send)"
             className="input resize-none"
           />
-          <button onClick={() => submit()} disabled={!answer.trim()} className="btn-primary h-[44px]" aria-label="Send"><Send size={16} /></button>
-          <button onClick={() => submit(true)} className="btn-ghost h-[44px]" aria-label="Skip question"><SkipForward size={16} /></button>
+          <button type="button" onClick={() => submit()} disabled={!answer.trim()} className="btn-primary h-[46px]" aria-label="Send">
+            <Send size={16} />
+          </button>
+          <button type="button" onClick={() => submit(true)} className="btn-ghost h-[46px]" aria-label="Skip question">
+            <SkipForward size={16} />
+          </button>
         </div>
       )}
 
-      <button onClick={finish} disabled={generating || loading} className={`mt-4 ${done ? 'btn-primary' : 'btn-ghost'} w-full`}>
+      <button type="button" onClick={finish} disabled={generating || loading} className={`mt-4 ${done ? 'btn-primary' : 'btn-ghost'} w-full`}>
         {generating ? <Loader2 size={16} className="animate-spin" /> : <Sparkles size={16} />}{' '}
         {generating ? 'Generating your CV...' : done ? 'Generate my CV' : 'Finish interview and generate CV'}
       </button>

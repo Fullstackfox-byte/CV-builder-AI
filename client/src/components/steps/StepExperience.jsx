@@ -18,12 +18,23 @@ export default function StepExperience({ cv, updateCV, errors = {} }) {
     const x = cv.experience[i];
     if (!x.responsibilities && !x.achievements) return toast('Describe your responsibilities first.', 'info');
     setBusyId(x.id);
-    try { const r = await ai.experienceBullets(x, cv); updateCV((d) => { d.experience[i].bullets = r.bullets; }); } catch (e) { toast(e.message, 'error'); } finally { setBusyId(''); }
+    try {
+      const r = await ai.experienceBullets(x, cv);
+      updateCV((d) => { d.experience[i].bullets = r.bullets; });
+    } catch (e) {
+      toast(e.message, 'error');
+    } finally {
+      setBusyId('');
+    }
   };
   return (
     <div className="space-y-4">
-      {pf.confid && <p className="rounded-xl bg-amber-50 px-4 py-2.5 text-xs text-amber-800">{pf.confid}</p>}
-      {cv.experience.length === 0 && <p className="rounded-xl bg-slate-100 px-4 py-3 text-sm text-slate-600">{q.empty}</p>}
+      {pf.confid && (
+        <p className="rounded-xl border border-amber-400/30 bg-amber-500/15 px-4 py-2.5 text-xs text-amber-200">{pf.confid}</p>
+      )}
+      {cv.experience.length === 0 && (
+        <p className="rounded-xl border border-white/10 bg-navy-950/60 px-4 py-3 text-sm text-ink-secondary">{q.empty}</p>
+      )}
       {cv.experience.map((x, i) => {
         const er = errors[x.id] || {};
         return (
@@ -32,10 +43,14 @@ export default function StepExperience({ cv, updateCV, errors = {} }) {
             <TextInput label={`${q.positionLabel} *`} value={x.position} onChange={set(i, 'position')} error={er.position} placeholder={q.positionPh} />
             <TextInput label="Location" value={x.location} onChange={set(i, 'location')} placeholder={q.locationPh} />
             <TextInput label={q.techLabel} value={x.tech} onChange={set(i, 'tech')} placeholder={q.techPh} />
-            <Field label="Start Date"><input type="month" className="input" value={x.start} onChange={(e) => set(i, 'start')(e.target.value)} /></Field>
+            <Field label="Start Date">
+              <input type="month" className="input" value={x.start} onChange={(e) => set(i, 'start')(e.target.value)} />
+            </Field>
             <Field label="End Date" error={er.end}>
-              <input type="month" className="input disabled:bg-slate-100" disabled={x.current} value={x.end} onChange={(e) => set(i, 'end')(e.target.value)} />
-              <label className="mt-2 flex items-center gap-2 text-xs text-slate-600"><input type="checkbox" checked={x.current} onChange={(e) => set(i, 'current')(e.target.checked)} /> I currently work here</label>
+              <input type="month" className="input disabled:opacity-45" disabled={x.current} value={x.end} onChange={(e) => set(i, 'end')(e.target.value)} />
+              <label className="mt-2 flex items-center gap-2 text-xs text-ink-secondary">
+                <input type="checkbox" className="accent-cyan" checked={x.current} onChange={(e) => set(i, 'current')(e.target.checked)} /> I currently work here
+              </label>
             </Field>
             <div className="sm:col-span-2"><AIText label={q.respLabel} rows={3} value={x.responsibilities} onChange={set(i, 'responsibilities')} placeholder={q.respPh} /></div>
             <div className="sm:col-span-2"><AIText label={q.achLabel} rows={2} value={x.achievements} onChange={set(i, 'achievements')} placeholder={q.achPh} /></div>
@@ -43,7 +58,9 @@ export default function StepExperience({ cv, updateCV, errors = {} }) {
           </EntryCard>
         );
       })}
-      <button type="button" onClick={() => updateCV((d) => { d.experience.push(emptyExperience()); })} className="btn-ghost w-full border-dashed"><Plus size={16} /> {q.add}</button>
+      <button type="button" onClick={() => updateCV((d) => { d.experience.push(emptyExperience()); })} className="btn-ghost w-full border-dashed">
+        <Plus size={16} /> {q.add}
+      </button>
     </div>
   );
 }

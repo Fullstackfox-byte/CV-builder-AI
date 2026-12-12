@@ -7,7 +7,9 @@
  */
 import { askJSON, llmEnabled, recordFailure } from './llm.js';
 import * as local from './localAI.js';
-import { extractKeywords } from '../utils/keywords.js';
+import { normalize, hasTerm, isStopWord, SOFT_TERMS } from '../utils/keywords.js';
+import { analyzeATS } from './atsEngine.js';
+import { findCompanyJob } from './companyLookup.js';
 
 const BASE_RULES =
   'You are a careful career coach and resume writer. Use ONLY facts present in the input - never invent employers, numbers, tools, degrees or achievements. ' +
@@ -95,50 +97,99 @@ export const improveSection = ({ text, action, context }) =>
     },
     () => ({ text: local.localImprove(text, action, context) }));
 
-// Fewer recognised skill keywords than this -> the score would be meaningless, so none is shown.
+// Fewer recognised skills than this -> a match score would be meaningless, so none is shown.
 const MIN_KEYWORDS_FOR_SCORE = 3;
 
-export async function optimizeForJob(cv, targetRole, jobDescription) {
-  // Score + keyword gap are computed deterministically so they are transparent; the LLM (if any) improves the wording.
-  const base = local.localOptimize(cv, targetRole, jobDescription);
-  const { tech, soft = [] } = extractKeywords(jobDescription);
-  const keywordCount = tech.length + soft.length;
-  const enoughKeywords = keywordCount >= MIN_KEYWORDS_FOR_SCORE;
-  if (!enoughKeywords) {
-    base.score = null;
-    base.suggestions = [
-      `Only ${keywordCount} recognisable skill keyword${keywordCount === 1 ? '' : 's'} found in this job description, so a match score would be misleading.`,
-      'Paste the full posting (requirements and responsibilities sections), or compare your CV with the posting manually.',
-      ...base.suggestions,
-    ];
-  }
+// Cleans skills returned by the LLM: short, real skills that are literally in the JD (no hallucinations).
+function cleanAISkills(list, jdNorm) {
+  if (!Array.isArray(list)) return [];
+  return [...new Set(list
+    .filter((x) => typeof x === 'string')
+    .map((x) => normalize(x).replace(/[^a-z0-9.+#/ -]/g, '').trim())
+    .filter((x) => x.length >= 2 && x.length <= 40 && x.split(' ').length <= 4)
+    .filter((x) => !SOFT_TERMS.includes(x) && !isStopWord(x))
+    .filter((x) => hasTerm(jdNorm, x)))].slice(0, 25);
+}
 
-  let usedAI = false;
+export async function optimizeForJob(cv, targetRole, jobDescription) {
+  // 1) One LLM call (if configured): extract custom/niche JD skills + tailored summary and tips.
+  let aiOut = null;
   if (llmEnabled()) {
     try {
-      const o = await askJSON(rulesFor(cv), `Given the job description, write a tailored 3-5 line professional summary (only truthful facts) and 3-5 concrete suggestions. Return {"summary": string, "suggestions": string[]}.\n${JSON.stringify({ targetRole, jobDescription, matched: base.matched, missingTechnical: base.missing, missingSoftSkills: base.missingSoft || [], cv: compact(cv) })}`);
-      if (typeof o.summary === 'string' && o.summary.trim()) { base.summary = o.summary.trim(); usedAI = true; }
-      if (arr(o.suggestions)) {
-        const lead = enoughKeywords ? [] : base.suggestions.slice(0, 2);
-        base.suggestions = [...lead, ...o.suggestions.slice(0, 6)];
-        usedAI = true;
-      }
-      if (!usedAI) {
-        recordFailure('optimize: AI reply had no usable summary or suggestions');
-        console.warn('[ai] optimize: AI reply had no usable summary or suggestions, keeping local result');
-      }
+      aiOut = await askJSON(
+        rulesFor(cv),
+        'Read the job description and the CV. Return {"requiredSkills": string[], "preferredSkills": string[], "summary": string, "suggestions": string[]}. ' +
+        'requiredSkills / preferredSkills: hard skills, tools, technologies or domain skills that are written in the job description (short names, 1-3 words, lowercase, max 20 each, no soft skills, nothing that is not in the text). ' +
+        'Put a skill in preferredSkills only if the posting says it is optional, a plus, preferred or nice to have. ' +
+        'summary: a tailored 3-5 line professional summary using ONLY facts from the CV. ' +
+        'suggestions: 3-5 concrete, CV-specific improvements for this job (never suggest inventing anything).\n' +
+        JSON.stringify({ targetRole, jobDescription, cv: compact(cv) })
+      );
     } catch (e) {
       console.warn('[ai] optimize failed, using local engine:', e.message);
     }
   }
+
+  // 2) Deterministic, explainable multi-factor ATS score (the LLM never decides the number).
+  const jdNorm = normalize(jobDescription);
+  const aiSkills = {
+    required: cleanAISkills(aiOut?.requiredSkills, jdNorm),
+    preferred: cleanAISkills(aiOut?.preferredSkills, jdNorm),
+  };
+  const result = analyzeATS(cv, targetRole, jobDescription, aiSkills);
+
+  let usedAI = aiSkills.required.length + aiSkills.preferred.length > 0;
+  if (typeof aiOut?.summary === 'string' && aiOut.summary.trim()) {
+    result.summary = aiOut.summary.trim();
+    usedAI = true;
+  }
+  if (arr(aiOut?.suggestions)) {
+    const seen = new Set(result.suggestions.map((s) => s.toLowerCase()));
+    const extra = aiOut.suggestions.map((s) => s.trim()).filter((s) => !seen.has(s.toLowerCase())).slice(0, 4);
+    result.suggestions = [...result.suggestions.slice(0, 6), ...extra];
+    usedAI = true;
+  }
+  if (aiOut && !usedAI) recordFailure('optimize: AI reply had no usable skills, summary or suggestions');
+
+  // 3) Too few skills in the JD -> no score, but all checks and tips are still shown.
+  const enoughKeywords = result.skillCount >= MIN_KEYWORDS_FOR_SCORE;
+  if (!enoughKeywords) {
+    result.score = null;
+    result.grade = null;
+    result.suggestions = [
+      `Only ${result.skillCount} recognisable skill${result.skillCount === 1 ? '' : 's'} found in this job description, so a match score would be misleading.`,
+      'Paste the full posting (requirements and responsibilities sections).',
+      ...result.suggestions,
+    ];
+  }
+
   return {
-    ...base,
-    keywordCount,
+    ...result,
+    keywordCount: result.skillCount,
     enoughKeywords,
+    aiSkills,
     source: usedAI ? 'ai' : 'local',
     note: enoughKeywords
-      ? 'This match score is an estimate based on keyword overlap, not a guarantee of how any ATS or recruiter will rate your CV.'
+      ? 'High-level ATS estimate: required & preferred skills (with implied/family matching), bullet evidence, role & experience fit, education, soft skills, and impact/format checks.'
       : 'Not enough keywords: this job description has too few recognisable skills to estimate a match score.',
+  };
+}
+
+export async function matchCompanyForJob(cv, companyName, targetRole, jobId) {
+  const lookup = await findCompanyJob({ companyName, targetRole, jobId });
+  if (!lookup.found) {
+    return {
+      found: false,
+      companyMatch: lookup,
+    };
+  }
+
+  const atsResult = await optimizeForJob(cv, lookup.matchedJob.title || targetRole, lookup.fullDescription);
+  const { fullDescription, ...companyInfo } = lookup; // eslint-disable-line no-unused-vars
+  return {
+    found: true,
+    ...atsResult,
+    companyMatch: companyInfo,
   };
 }
 
